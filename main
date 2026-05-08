@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>วิเคราะห์ความเสี่ยง รอบ 2 — Makro Pro 3P</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#faf9f7;--card:#fff;--text:#171717;--sub:#707070;
+  --red:#c62828;--red-bg:#fef0f0;--red-bdr:#f5c6cb;
+  --amber:#e65100;--amber-bg:#fff8f0;--amber-bdr:#ffe0b2;
+  --green:#2e7d32;--green-bg:#f0faf0;--green-bdr:#c8e6c9;
+  --blue:#1565c0;--blue-bg:#f0f5ff;--blue-bdr:#bbdefb;
+  --purple:#5c3d99;--purple-bg:#f6f0ff;
+  --border:#e5e2dc;
+  --shadow:0 1px 3px rgba(0,0,0,.04),0 4px 16px rgba(0,0,0,.03);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--text);line-height:1.75;font-size:15px}
+.wrap{max-width:880px;margin:0 auto;padding:32px 20px 80px}
+
+/* Header */
+.hdr{padding:40px 32px;border-radius:14px;background:linear-gradient(135deg,#c62828 0%,#7b1fa2 100%);color:#fff;text-align:center;margin-bottom:36px;position:relative;overflow:hidden}
+.hdr::after{content:'';position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")}
+.hdr h1{font-size:24px;font-weight:800;position:relative}
+.hdr p{font-size:14px;opacity:.85;margin-top:6px;position:relative}
+.hdr .tag{display:inline-block;margin-top:14px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);padding:4px 14px;border-radius:20px;font-size:12px;font-weight:600;position:relative}
+
+/* Legend bar */
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:28px;padding:14px 18px;background:var(--card);border:1px solid var(--border);border-radius:10px;font-size:12px;font-weight:600}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.dot-red{background:var(--red)}.dot-amber{background:var(--amber)}.dot-green{background:var(--green)}.dot-blue{background:var(--blue)}
+
+/* Status bar for each point */
+.status{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:6px;font-size:11px;font-weight:700;letter-spacing:.03em}
+.s-not-resolved{background:var(--red-bg);color:var(--red);border:1px solid var(--red-bdr)}
+.s-partial{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-bdr)}
+.s-resolved{background:var(--green-bg);color:var(--green);border:1px solid var(--green-bdr)}
+.s-new-risk{background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-bdr)}
+
+/* Severity */
+.sev{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.sev-high{background:#ffcdd2;color:#b71c1c}.sev-med{background:#ffe0b2;color:#e65100}.sev-low{background:#bbdefb;color:#0d47a1}
+
+/* Doc group */
+.doc-group{margin-bottom:32px}
+.doc-hdr{display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:2px solid var(--border);margin-bottom:14px}
+.doc-hdr h2{font-size:16px;font-weight:700}
+.doc-badge{background:var(--purple);color:#fff;font-size:11px;font-weight:700;padding:3px 10px;border-radius:5px}
+
+/* Item card */
+.item{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px 22px;margin-bottom:12px;box-shadow:var(--shadow);border-left:4px solid var(--border)}
+.item.risk-high{border-left-color:var(--red)}
+.item.risk-med{border-left-color:var(--amber)}
+.item.risk-low{border-left-color:var(--blue)}
+.item-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.item-num{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;color:var(--sub);min-width:24px}
+.item-title{font-weight:700;font-size:14.5px;flex:1}
+.item-tags{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.item-body{margin-top:12px;font-size:14px;color:#444}
+.item-body p{margin-bottom:8px}
+
+/* Comparison boxes */
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.compare-box{padding:12px 14px;border-radius:8px;font-size:13px}
+.cb-before{background:#f5f5f5;border:1px solid #e0e0e0}
+.cb-after{background:#fff8e1;border:1px solid #ffe082}
+.cb-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.cb-label.lbl-before{color:var(--sub)}.cb-label.lbl-after{color:var(--amber)}
+
+/* Recommendation */
+.reco{background:var(--amber-bg);border:1px solid var(--amber-bdr);border-radius:10px;padding:14px 18px;margin-top:10px;font-size:13px}
+.reco strong{color:var(--amber)}
+.reco-accept{background:var(--green-bg);border-color:var(--green-bdr)}
+.reco-accept strong{color:var(--green)}
+
+/* Summary box */
+.summary{background:var(--card);border:2px solid var(--red);border-radius:14px;padding:24px;margin-top:36px}
+.summary h3{font-size:17px;font-weight:800;color:var(--red);margin-bottom:12px}
+.summary ol{padding-left:20px}
+.summary li{margin-bottom:8px;font-size:14px}
+
+.hl{background:#fff3cd;padding:1px 4px;border-radius:3px;font-weight:600}
+.footer{text-align:center;font-size:11px;color:var(--sub);margin-top:48px;padding-top:24px;border-top:1px solid var(--border)}
+
+@media(max-width:640px){
+  .wrap{padding:20px 14px 60px}
+  .hdr{padding:28px 18px}
+  .hdr h1{font-size:20px}
+  .compare{grid-template-columns:1fr}
+  .item{padding:14px 16px}
+}
+@media print{
+  body{background:#fff;font-size:12px}
+  .wrap{padding:16px;max-width:100%}
+  .item{break-inside:avoid;box-shadow:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="hdr">
+  <h1>🔍 วิเคราะห์ความเสี่ยง รอบ 2</h1>
+  <p>เอกสารที่ Makro ส่งกลับมา — เปรียบเทียบกับจุดยืนเจรจารอบแรก</p>
+  <div class="tag">เอกสาร #2 Main Agreement + #3 SOD (EVE version 5 พ.ค. 2026)</div>
+</div>
+
+<div class="legend">
+  <span><span class="dot dot-red"></span> ยังไม่แก้ไข</span>
+  <span><span class="dot dot-amber"></span> แก้ไขบางส่วน</span>
+  <span><span class="dot dot-green"></span> แก้ไขแล้ว/ยอมรับได้</span>
+  <span><span class="dot dot-blue"></span> ความเสี่ยงใหม่</span>
+</div>
+
+<!-- ============================== DOC #2 ============================== -->
+<div class="doc-group">
+  <div class="doc-hdr"><span class="doc-badge">#2</span><h2>สัญญาให้บริการพื้นที่บนแพลตฟอร์ม (EVE version)</h2></div>
+
+  <!-- 1 -->
+  <div class="item risk-high">
+    <div class="item-top">
+      <span class="item-num">1</span>
+      <span class="item-title">สิทธิแก้ไขสัญญาฝ่ายเดียว (ข้อ 2 + ข้อ 3(ฉ))</span>
+      <div class="item-tags"><span class="status s-not-resolved">ยังไม่แก้ไข</span><span class="sev sev-high">เสี่ยงสูง</span></div>
+    </div>
+    <div class="item-body">
+      <p>ข้อ 2 วรรคท้ายยังคงระบุว่า <span class="hl">"แม็คโครสงวนสิทธิในการเปลี่ยนแปลงเงื่อนไข...โดยดุลพินิจของแม็คโครแต่เพียงฝ่ายเดียว"</span> และ ข้อ 3(ฉ) ย้ำอีกว่า <span class="hl">"ผู้ขายรับทราบว่าแม็คโครมีสิทธิในการแก้ไข เพิ่มเติมหรือเปลี่ยนแปลงใดๆ...ไม่ว่าเวลาใดก็ตาม"</span></p>
+      <p>ข้อนี้ <strong>ไม่ได้ถูกแก้ไขเลย</strong> จากจุดยืนรอบแรกที่ขอให้แจ้งล่วงหน้า 30 วัน — ยังคงเป็นข้อสัญญาเดิมทุกประการ</p>
+      <div class="reco"><strong>ต้องเจรจาต่อ:</strong> ยืนยันจุดยืนเดิม — ขอเพิ่มข้อความ "สำหรับการเปลี่ยนแปลงที่กระทบสาระสำคัญ แม็คโครต้องแจ้งผู้ขายเป็นหนังสือล่วงหน้าไม่น้อยกว่า 30 วัน และผู้ขายมีสิทธิ์ยกเลิกสัญญาโดยไม่เสียค่าปรับหากไม่ยอมรับการเปลี่ยนแปลง"</div>
+    </div>
+  </div>
+
+  <!-- 2 -->
+  <div class="item risk-high">
+    <div class="item-top">
+      <span class="item-num">2</span>
+      <span class="item-title">ค่าปรับสินค้าต้องห้าม 1,000,000 บาท (ข้อ 9.7)</span>
+      <div class="item-tags"><span class="status s-not-resolved">ยังไม่แก้ไข</span><span class="sev sev-high">เสี่ยงสูง</span></div>
+    </div>
+    <div class="item-body">
+      <p>ข้อ 9.7 ยังคงระบุ <span class="hl">"ค่าปรับเป็นเงินจำนวน 1,000,000 (หนึ่งล้าน) บาท...โดยดุลพินิจของแม็คโครแต่เพียงฝ่ายเดียว โดยไม่ต้องแจ้งผู้ขายล่วงหน้า หรือขออนุญาตจากผู้ขาย"</span></p>
+      <p>ไม่มีการเพิ่มคำนิยาม "สินค้าต้องห้าม" เป็นรายการเฉพาะ ไม่มีกระบวนการแจ้งเตือนก่อนปรับ</p>
+      <div class="reco"><strong>ต้องเจรจาต่อ:</strong> ขอเพิ่ม (1) รายการสินค้าต้องห้ามเป็น Appendix เฉพาะ (2) กระบวนการแจ้งเตือน 7 วันก่อนเรียกปรับ ยกเว้นกรณีผิดกฎหมายชัดเจน (3) ให้โอกาสแก้ไข (cure period) สำหรับกรณีบกพร่องโดยสุจริต</div>
+    </div>
+  </div>
+
+  <!-- 3 -->
+  <div class="item risk-high">
+    <div class="item-top">
+      <span class="item-num">3</span>
+      <span class="item-title">ริบเงินค้างจ่ายทั้งหมดเป็นค่าสินไหม (ข้อ 9.6)</span>
+      <div class="item-tags"><span class="status s-not-resolved">ยังไม่แก้ไข</span><span class="sev sev-high">เสี่ยงสูง</span></div>
+    </div>
+    <div class="item-body">
+      <p>ข้อ 9.6 ยังคงเดิม: <span class="hl">"แม็คโครมีสิทธิในการริบเงินทั้งหมดที่ยังไม่ได้ชำระให้แก่ผู้ขายสำหรับค่าสินค้า โดยถือเป็นค่าสินไหมเพื่อทดแทนความเสียหาย"</span></p>
+      <p>ยังเป็น penalty clause ที่รุนแรงเกินกว่าเหตุ ไม่มีการกำหนด liability cap ตามที่ขอไว้รอบแรก</p>
+      <div class="reco"><strong>ต้องเจรจาต่อ:</strong> ยืนยันจุดยืนเดิม — จำกัดความรับผิดให้สอดคล้องกับความเสียหายที่พิสูจน์ได้จริง พร้อมกำหนดเพดานไม่เกินค่าธรรมเนียมแพลตฟอร์มที่เกี่ยวข้องกับธุรกรรมที่ฝ่าฝืน</div>
+    </div>
+  </div>
+
+  <!-- 4 -->
+  <div class="item risk-med">
+    <div class="item-top">
+      <span class="item-num">4</span>
+      <span class="item-title">การเลิกสัญญาโดยไม่มีเหตุ (ข้อ 9.14(ช) vs ข้อ 9.17)</span>
+      <div class="item-tags"><span class="status s-partial">แก้ไขบางส่วน</span><span class="sev sev-med">เสี่ยงปานกลาง</span></div>
+    </div>
+    <div class="item-body">
+      <p><strong>สิ่งที่ได้รับ:</strong> มีการเพิ่ม <span class="hl">ข้อ 9.17</span> ให้สิทธิ์ผู้ขายยกเลิกสัญญาได้เช่นกัน โดยแจ้งล่วงหน้า 30 วัน — ดีกว่าเดิมที่เฉพาะแม็คโครเท่านั้นที่มีสิทธิ์</p>
+      <p><strong>สิ่งที่ยังไม่ได้:</strong> ระยะเวลาแจ้งล่วงหน้ายังคง 30 วัน ไม่ใช่ 60-90 วัน ไม่มีข้อกำหนดเรื่องชดเชยค่าลงทุนของผู้ขาย</p>
+      <div class="reco"><strong>เจรจาต่อ:</strong> ขยายระยะเวลาเป็น 60 วัน สำหรับการเลิกโดยไม่มีเหตุจากฝ่ายแม็คโคร และเพิ่มข้อกำหนดชดเชยค่าลงทุนที่พิสูจน์ได้</div>
+    </div>
+  </div>
+
+  <!-- 5 -->
+  <div class="item risk-high">
+    <div class="item-top">
+      <span class="item-num">5</span>
+      <span class="item-title">ข้อจำกัดความรับผิดของแม็คโคร (ข้อ 9.10 – 9.13)</span>
+      <div class="item-tags"><span class="status s-not-resolved">ยังไม่แก้ไข</span><span class="sev sev-high">เสี่ยงสูง</span></div>
+    </div>
+    <div class="item-body">
+      <p>ข้อ 9.10-9.13 <strong>ยังคงเดิมทุกประการ</strong> — แม็คโครปฏิเสธความรับผิดทุกรูปแบบ จำกัดไม่เกินเงินที่ได้รับจากผู้ขาย ทั้งที่ขอให้ตัดออกทั้งข้อในรอบแรก</p>
+      <p>ยังคง <span class="hl">ไม่สมดุล</span> — ขัดต่อหลัก ป.พ.พ. และ พ.ร.บ.ว่าด้วยข้อสัญญาที่ไม่เป็นธรรม พ.ศ. 2540</p>
+      <div class="reco"><strong>ต้องเจรจาต่อ:</strong> ยืนยันจุดยืนเดิม — อย่างน้อยต้องเพิ่มข้อยกเว้นว่า "ข้อจำกัดความรับผิดไม่ใช้กับกรณีที่เกิดจากเจตนาหรือความประมาทเลินเล่อร้ายแรงของแม็คโคร" ซึ่งเป็นหลักกฎหมายที่ไม่อาจยกเว้นได้อยู่แล้ว</div>
+    </div>
+  </div>
+
+  <!-- 6 -->
+  <div class="item risk-med">
+    <div class="item-top">
+      <span class="item-num">6</span>
+      <span class="item-title">สิทธิ์ใช้ทรัพย์สินทางปัญญา (ข้อ 4.2(ฉ))</span>
+      <div class="item-tags"><span class="status s-partial">แก้ไขบางส่วน</span><span class="sev sev-med">เสี่ยงปานกลาง</span></div>
+    </div>
+    <div class="item-body">
+      <p><strong>สิ่งที่ได้รับ:</strong> เพิ่มข้อความ <span class="hl">"โดยอาจเพิกถอนได้ ตราบเท่าที่สัญญาฉบับนี้ยังมีผลใช้บังคับ"</span> และ <span class="hl">"เท่าที่อยู่ภายใต้ขอบเขตที่กฎหมายอนุญาต และไม่ก่อหรืออาจก่อให้เกิดความเสียหายแก่ผู้ขาย"</span> และ <span class="hl">"เฉพาะเพื่อวัตถุประสงค์ภายใต้สัญญาฉบับนี้"</span></p>
+      <p><strong>สิ่งที่ยังคงอยู่:</strong> ยังคงเป็น "ไม่คิดค่าสิทธิ" และ "ใช้ได้ทั่วโลก" และ "ตลอดไป" (แม้มีข้อจำกัดว่าตราบเท่าที่สัญญามีผล) ยังมีสิทธิ์ "ให้สิทธิช่วง (sublicense)"</p>
+      <div class="reco"><strong>เจรจาต่อ:</strong> ดีขึ้นมากจากเดิม แต่ยังควรขอตัดคำว่า "ตลอดไป" ออก เนื่องจากขัดกับ "ตราบเท่าที่สัญญายังมีผล" และขอจำกัดสิทธิ์ sublicense ให้เฉพาะบุคคลในเครือของแม็คโครเท่านั้น</div>
+    </div>
+  </div>
+
+  <!-- 7 -->
+  <div class="item risk-high">
+    <div class="item-top">
+      <span class="item-num">7</span>
+      <span class="item-title">ระยะเวลาชำระเงิน (ข้อ 8.9)</span>
+      <div class="item-tags"><span class="status s-not-resolved">ยังไม่แก้ไข</span><span class="sev sev-med">เสี่ยงปานกลาง</span></div>
+    </div>
+    <div class="item-body">
+      <p>ข้อ 8.9 ยังคงเดิม — ชำระเงินเป็นรอบ 2 สัปดาห์ ภายใน 15 วันทำการ ทำให้ระยะเวลาจริงยังคง <span class="hl">30-45 วัน</span></p>
+      <p>จุดยืนรอบแรกขอกำหนดให้ 30 วันจากวันจัดส่งสำเร็จ แต่ไม่ได้แก้ไข</p>
+      <div class="reco"><strong>เจรจาต่อ:</strong> ยืนยันขอ Net 30 จากวันจัดส่งสำเร็จ หรืออย่างน้อยขอลดเป็น 10 วันทำการ (จาก 15 วันทำการ)</div>
+    </div>
+  </div>
+
+  <!-- 8 - NEW -->
+  <div class="item risk-med">
+    <div class="item-top">
+      <span class="item-num">8</span>
+      <span class="item-title">สิทธิหักลบหนี้ — ขยายเหตุ "ข้อเรียกร้องจากบุคคลภายนอก" (ข้อ 8.10)</span>
+      <div class="item-tags"><span class="status s-not-resolved">ยังไม่แก้ไข</span><span class="sev sev-med">เสี่ยงปานกลาง</span></div>
+    </div>
+    <div class="item-body">
+      <p>ข้อ 8.10 ยังคงให้แม็คโครหักเงิน <span class="hl">"จากที่ถูกเรียกร้องจากบุคคลภายนอกต่อแม็คโครที่เป็นผลจากการกระทำของผู้ขาย"</span> — มีการเพิ่มคำว่า "ที่เป็นผลจากการไม่ปฏิบัติตามสัญญานี้ของผู้ขาย" ในข้อ (ค) ซึ่งดีขึ้นเล็กน้อย แต่ยังคงเป็นดุลพินิจฝ่ายเดียว</p>
+      <div class="reco"><strong>เจรจาต่อ:</strong> ขอเพิ่มว่า "แม็คโครต้องแจ้งผู้ขายเป็นหนังสือก่อนหักเงิน พร้อมเอกสารประกอบ และผู้ขายมีสิทธิ์โต้แย้งภายใน 15 วัน"</div>
+    </div>
+  </div>
+
+  <!-- 9 -->
+  <div class="item risk-med">
+    <div class="item-top">
+      <span class="item-num">9</span>
+      <span class="item-title">แจ้งล่วงหน้า 30 วันสำหรับค่าธรรมเนียม — ได้รับ (ข้อ 8.1 + 8.2)</span>
+      <div class="item-tags"><span class="status s-resolved">แก้ไขแล้ว</span><span class="sev sev-low">เสี่ยงต่ำ</span></div>
+    </div>
+    <div class="item-body">
+      <p><strong>ดีขึ้น:</strong> ข้อ 8.1 เพิ่ม <span class="hl">"ผู้ขายจะได้รับแจ้งเป็นระยะเวลา 30 วันล่วงหน้าก่อนการเปลี่ยนแปลง"</span> และ ข้อ 8.2 เพิ่ม <span class="hl">"โดยจะต้องแจ้งผู้ขายเป็นระยะเวลา 30 วันล่วงหน้า"</span> สำหรับการแก้ไขอัตราค่าธรรมเนียม</p>
+      <div class="reco reco-accept"><strong>ยอมรับได้:</strong> ข้อนี้ตอบโจทย์จุดยืนรอบแรกแล้ว</div>
+    </div>
+  </div>
+
+  <!-- 10 -->
+  <div class="item risk-low">
+    <div class="item-top">
+      <span class="item-num">10</span>
+      <span class="item-title">แจ้งการรับประกันตามที่แม็คโครกำหนด 7 วัน (ข้อ 4.2(ญ))</span>
+      <div class="item-tags"><span class="status s-resolved">แก้ไขแล้ว</span><span class="sev sev-low">เสี่ยงต่ำ</span></div>
+    </div>
+    <div class="item-body">
+      <p>เพิ่มข้อความ <span class="hl">"แม็คโครมีหน้าที่แจ้งผู้ขายเป็นหนังสือไม่น้อยกว่า 7 วันก่อนวันที่ข้อกำหนดการรับประกันดังกล่าวจะมีผลใช้บังคับ"</span></p>
+      <div class="reco reco-accept"><strong>ยอมรับได้:</strong> เป็นข้อกำหนดที่สมเหตุสมผล</div>
+    </div>
+  </div>
+
+  <!-- 11 NEW RISK -->
+  <div class="item risk-med">
+    <div class="item-top">
+      <span class="item-num">11</span>
+      <span class="item-title">ข้อ 9.2 — แก้ไข 7 วันหรือเลิกสัญญา (ข้อใหม่ที่มีผลมาก)</span>
+      <div class="item-tags"><span class="status s-new-risk">ข้อเพิ่มเติมใหม่</span><span class="sev sev-med">เสี่ยงปานกลาง</span></div>
+    </div>
+    <div class="item-body">
+      <p>ข้อ 9.2 เพิ่มกระบวนการใหม่: <span class="hl">"แม็คโครอาจแจ้งให้ผู้ขายแก้ไขภายในระยะเวลา 7 วัน...หากผู้ขายไม่แก้ไข แม็คโครมีสิทธิในการเลิกสัญญา"</span></p>
+      <p>นี่เป็นข้อดีที่มี cure period 7 วัน ก่อนเลิกสัญญา แต่ 7 วันอาจน้อยเกินไปสำหรับบางประเด็น</p>
+      <div class="reco"><strong>เจรจาต่อ:</strong> ขอขยายเป็น 14 วัน สำหรับประเด็นที่ไม่เร่งด่วน</div>
+    </div>
+  </div>
+
+  <!-- 12 -->
+  <div class="item risk-high">
+    <div class="item-top">
+      <span class="item-num">12</span>
+      <span class="item-title">ข้อมูลลูกค้ายังคงเป็นกรรมสิทธิ์แม็คโคร 100% (ข้อ 12)</span>
+      <div class="item-tags"><span class="status s-not-resolved">ยังไม่แก้ไข</span><span class="sev sev-med">เสี่ยงปานกลาง</span></div>
+    </div>
+    <div class="item-body">
+      <p>ข้อ 12.1-12.3 ยังคงเดิมทุกประการ — ผู้ขายไม่สามารถใช้ข้อมูลลูกค้าเพื่อวิเคราะห์สถิติหรือการตลาดได้เลย</p>
+      <div class="reco"><strong>พิจารณา:</strong> เป็นเรื่องปกติของแพลตฟอร์ม marketplace ส่วนใหญ่ หากยอมรับได้ ให้ลงทุนสร้างฐานลูกค้าช่องทางอื่นควบคู่ไป</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ============================== DOC #3 ============================== -->
+<div class="doc-group">
+  <div class="doc-hdr"><span class="doc-badge">#3</span><h2>เอกสารแนบท้าย 3 — การจัดส่งโดยผู้ขาย (SOD)</h2></div>
+
+  <!-- 13 -->
+  <div class="item risk-high">
+    <div class="item-top">
+      <span class="item-num">13</span>
+      <span class="item-title">จำกัดความรับผิดขนส่ง 2,000 บาท — ยังคงอยู่ (ข้อ 4.1 ก.)</span>
+      <div class="item-tags"><span class="status s-not-resolved">ยังไม่แก้ไข</span><span class="sev sev-high">เสี่ยงสูง</span></div>
+    </div>
+    <div class="item-body">
+      <p>ข้อ 4.1 ก. ยังคงระบุ <span class="hl">"จำกัดความรับผิดที่ไม่เกิน 2,000 บาท ต่อพัสดุ 1 ชิ้น"</span> แม้จุดยืนรอบแรกขอตัดออกทั้งข้อและเปลี่ยนเป็น Seller Own Fleet</p>
+      <p><strong>อย่างไรก็ตาม</strong> มีการเพิ่ม: <span class="hl">"ความรับผิดรวมทั้งหมดของแม็คโครต่อผู้ขาย...จะถูกจำกัดไว้ไม่เกินราคาสินค้าที่วางขายบนแพลตฟอร์ม"</span> ซึ่งสูงกว่า 2,000 บาท แต่เป็นความรับผิดของแม็คโครโดยรวม ไม่ใช่ของผู้ขนส่งต่อพัสดุ</p>
+      <div class="reco"><strong>ต้องเจรจาต่อ:</strong> เนื่องจากเป็น SOD (Seller Own Delivery) ที่ผู้ขายจัดส่งเอง ข้อจำกัด 2,000 บาทต่อพัสดุไม่ควรมีผลกับการจัดส่งโดยผู้ขายเอง ขอยืนยันให้ตัดข้อนี้ออก หรือระบุให้ชัดว่าใช้เฉพาะเมื่อผู้ขายใช้ผู้ขนส่งของแม็คโครเท่านั้น</div>
+    </div>
+  </div>
+
+  <!-- 14 -->
+  <div class="item risk-med">
+    <div class="item-top">
+      <span class="item-num">14</span>
+      <span class="item-title">QC 3 วัน ยอมรับคืนอัตโนมัติ — ยังคงอยู่ (ข้อ 4.1 ฆ.)</span>
+      <div class="item-tags"><span class="status s-not-resolved">ยังไม่แก้ไข</span><span class="sev sev-med">เสี่ยงปานกลาง</span></div>
+    </div>
+    <div class="item-body">
+      <p>ขั้นตอนที่ 3 ยังคงเดิม: <span class="hl">"หากผู้ขายไม่ตรวจสอบภายใน 3 วันทำการ...แม็คโครจะทำการยอมรับการคืนสินค้าโดยอัตโนมัติ"</span></p>
+      <div class="reco"><strong>เจรจาต่อ:</strong> ขอขยายเป็น 5 วันทำการ หรืออย่างน้อยให้ระบบส่งแจ้งเตือนอัตโนมัติก่อนครบกำหนด</div>
+    </div>
+  </div>
+
+  <!-- 15 -->
+  <div class="item risk-med">
+    <div class="item-top">
+      <span class="item-num">15</span>
+      <span class="item-title">ห้ามเปลี่ยน/ซ่อม — คืนเงินเท่านั้น (ข้อ 4.2)</span>
+      <div class="item-tags"><span class="status s-not-resolved">ยังไม่แก้ไข</span><span class="sev sev-med">เสี่ยงปานกลาง</span></div>
+    </div>
+    <div class="item-body">
+      <p>ตารางในข้อ 4.2 ยังคงเดิม: "ไม่อนุญาตให้มีการเปลี่ยนหรือซ่อมสินค้าที่ถูกคืน"</p>
+      <div class="reco"><strong>เจรจาต่อ:</strong> ขออนุญาตให้เปลี่ยนสินค้าได้ สำหรับสินค้าชำรุดจากการขนส่ง — จะช่วยลด return rate และสร้างความพึงพอใจลูกค้า</div>
+    </div>
+  </div>
+
+  <!-- 16 NEW POSITIVE -->
+  <div class="item risk-low">
+    <div class="item-top">
+      <span class="item-num">16</span>
+      <span class="item-title">เพิ่มตัวเลือกประกันสินค้า (ข้อ 4.1 ค.) — ข้อใหม่</span>
+      <div class="item-tags"><span class="status s-new-risk">ข้อเพิ่มเติมใหม่</span><span class="sev sev-low">เสี่ยงต่ำ</span></div>
+    </div>
+    <div class="item-body">
+      <p>เพิ่มข้อใหม่: <span class="hl">"แม็คโครเสนอประกันทางเลือกสำหรับสินค้า"</span> — เป็นทางออกสำหรับข้อจำกัดความรับผิด 2,000 บาท</p>
+      <div class="reco reco-accept"><strong>พิจารณา:</strong> ขอรายละเอียดเอกสารประกันเพิ่มเติม — ตรวจสอบเบี้ยประกัน ขอบเขตความคุ้มครอง วงเงินสูงสุด ก่อนตัดสินใจ</div>
+    </div>
+  </div>
+
+  <!-- 17 -->
+  <div class="item risk-low">
+    <div class="item-top">
+      <span class="item-num">17</span>
+      <span class="item-title">แจ้งล่วงหน้า 15 วันสำหรับค่าบริการ SOD (ข้อ 2.1)</span>
+      <div class="item-tags"><span class="status s-partial">แก้ไขบางส่วน</span><span class="sev sev-low">เสี่ยงต่ำ</span></div>
+    </div>
+    <div class="item-body">
+      <p>ข้อ 2.1 เพิ่ม: <span class="hl">"ผู้ขายจะได้รับการแจ้งล่วงหน้า เป็นระยะเวลาอย่างน้อย 15 วัน"</span></p>
+      <div class="reco"><strong>ยอมรับได้แต่ไม่ดีที่สุด:</strong> ควรขอให้เป็น 30 วัน เท่ากับค่าธรรมเนียมหลักในข้อ 8.1-8.2</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ============================== SUMMARY ============================== -->
+<div class="summary">
+  <h3>📋 สรุปสิ่งที่ต้องเจรจาในรอบที่ 2</h3>
+  <ol>
+    <li><strong>ข้อ 2 + 3(ฉ) — แก้ไขฝ่ายเดียว:</strong> ยืนยันขอแจ้งล่วงหน้า 30 วัน + สิทธิ์ปฏิเสธ (ยังไม่แก้ไขเลย)</li>
+    <li><strong>ข้อ 9.7 — ค่าปรับ 1 ล้านบาท:</strong> ขอ Appendix นิยามสินค้าต้องห้ามเฉพาะ + cure period (ยังไม่แก้ไข)</li>
+    <li><strong>ข้อ 9.6 — ริบเงินค้างจ่าย:</strong> ขอ liability cap ตามความเสียหายจริง (ยังไม่แก้ไข)</li>
+    <li><strong>ข้อ 9.10-9.13 — ข้อจำกัดความรับผิดแม็คโคร:</strong> ขอเพิ่มข้อยกเว้นกรณีเจตนา/ประมาทร้ายแรง (ยังไม่แก้ไข)</li>
+    <li><strong>ข้อ 9.14(ช) — เลิกสัญญาโดยไม่มีเหตุ:</strong> ขอขยายเป็น 60 วัน + ชดเชยค่าลงทุน (แก้บางส่วน — ได้สิทธิ์เลิกเท่าเทียม)</li>
+    <li><strong>ข้อ 4.2(ฉ) — IP:</strong> ขอตัด "ตลอดไป" และจำกัด sublicense เฉพาะเครือ (แก้บางส่วน — ดีขึ้นมาก)</li>
+    <li><strong>ข้อ 8.9 — ระยะชำระ:</strong> ขอ Net 30 หรือลดเป็น 10 วันทำการ (ยังไม่แก้ไข)</li>
+    <li><strong>ข้อ 4.1 ก. SOD — วงเงินชดเชย 2,000 บาท:</strong> ขอตัดสำหรับ SOD หรือระบุว่าใช้กับ dropship เท่านั้น (ยังไม่แก้ไข)</li>
+    <li><strong>ขอรายละเอียดประกันสินค้า (ข้อ 4.1 ค.):</strong> ขอเอกสารประกันเพิ่มเติมเพื่อประเมินต้นทุน (ข้อใหม่)</li>
+  </ol>
+</div>
+
+<div class="footer">
+  เอกสารวิเคราะห์เพื่อประกอบการพิจารณาผู้บริหาร — ไม่ใช่คำปรึกษาทางกฎหมาย<br>
+  © 2026 eve.co.th — Internal Use Only
+</div>
+
+</div>
+</body>
+</html>
